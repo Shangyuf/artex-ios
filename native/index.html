@@ -128,7 +128,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 
 /* 对话页 */
 #p-act{padding-bottom:12px}
-.chatwrap{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
+.chatwrap{display:flex;flex-direction:column;gap:10px;padding-bottom:0}
 .msg{max-width:92%;padding:9px 12px;border-radius:14px;font-size:clamp(12.5px,3.5vw,15px);white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg.u{align-self:flex-end;background:#0b2a22;border:1px solid #14513c;color:#d8fff0}
 .msg.a{align-self:flex-start;background:#0a1216;border:1px solid var(--line);color:var(--fg)}
@@ -142,7 +142,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 
 #p-chat{display:none;flex-direction:column;height:100%;box-sizing:border-box;padding:10px 12px 0}
 #p-chat.on{display:flex}
-#p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
+#p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:0}
 
 .composer #sendBtn{width:38px;height:38px;flex:none;border-radius:19px;padding:0;font-size:1.05rem}
 .composer.busy #sendBtn{background:#2a1013;border-color:#5a1c22;color:#ff8c97}
@@ -1433,6 +1433,14 @@ async function summarizeOld(){
   saveConvos(); renderMsgs(); renderConvos();
   toast("上下文已压缩为摘要");
   return true;
+}
+let _envLine="";
+async function envLineOf(){
+  if (_envLine) return _envLine;
+  if (!(window.N && window.N.available)) return "";
+  const i = await N.call("info", {});
+  _envLine = "\n\n## 运行环境\n沙盒根目录: " + (i.docs||"") + "/posgex\n文件读写用 fs.list / fs.readB64 / fs.write，路径就是文件名。";
+  return _envLine;
 }
 async function sendMsg(){
   const c = curConvo(); if (!c) return;
