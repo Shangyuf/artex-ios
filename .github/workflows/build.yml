@@ -4,48 +4,58 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths-ignore: [ 'dist/**' ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show Xcode
-        run: xcodebuild -version
-
-      - name: Build unsigned app
+      - name: deps
         run: |
-          set -o pipefail
-          xcodebuild \
-            -project Posgex.xcodeproj \
-            -scheme Posgex \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/Posgex.xcarchive \
-            -derivedDataPath build/dd \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            archive | tail -40
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld zip unzip curl
 
-      - name: Package ipa
+      - name: sdk
         run: |
-          mkdir -p dist/Payload
-          cp -R build/Posgex.xcarchive/Products/Applications/Posgex.app dist/Payload/
-          /usr/libexec/PlistBuddy -c "Add :CFBundleIconFiles array" dist/Payload/Posgex.app/Info.plist 2>/dev/null || true
-          cd dist && zip -qry out.ipa Payload
-          ls -la out.ipa
+          curl -sL https://github.com/theos/sdks/archive/master.zip -o s.zip
+          unzip -q s.zip -d sdk
+          ls sdk/sdks-master | head
+
+      - name: build
+        run: |
+          chmod +x native/build-linux.sh
+          SDK_ROOT=$(pwd)/sdk bash native/build-linux.sh out 2>&1 | tee build.log
+
+      - name: commit ipa
+        if: always()
+        run: |
+          if [ -f out.ipa ]; then
+            mkdir -p dist && cp out.ipa dist/posgex.ipa
+            git config user.name ci; git config user.email ci@local
+            git add -f dist/posgex.ipa
+            git commit -m "ci: ipa" || true
+            git push origin HEAD:main || true
+          fi
+
+      - name: log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f build.log ] || exit 0
+          B64=$(base64 -w0 build.log)
+          SHA=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${{ github.repository }}/contents/ci-build.log" | jq -r '.sha // empty')
+          if [ -n "$SHA" ]; then jq -n --arg m log --arg c "$B64" --arg s "$SHA" '{message:$m,content:$c,sha:$s}' > /tmp/b.json;
+          else jq -n --arg m log --arg c "$B64" '{message:$m,content:$c}' > /tmp/b.json; fi
+          curl -s -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/json" --data @/tmp/b.json "https://api.github.com/repos/${{ github.repository }}/contents/ci-build.log" -o /dev/null
 
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: dist/out.ipa
-
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: hello
-        run: echo "ubuntu runner ok"; ls -la
+          path: out.ipa
+          if-no-files-found: warn
