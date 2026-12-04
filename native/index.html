@@ -1725,7 +1725,8 @@ async function termRun(){
     const r = await fn(dis, disRange, fs, termWrite);
     if (r !== undefined) termWrite(typeof r === "string" ? r : JSON.stringify(r, null, 1));
   } catch(e) {
-    termWrite("错误: " + (e && e.message ? e.message : e));
+    termWrite("错误: " + (e && e.message ? e.message : String(e)));
+    if (e && e.stack) termWrite(String(e.stack).split("\n").slice(0, 4).join("\n"));
     if (window.__nlog) termWrite(window.__nlog.slice(-4).join("\n"));
   }
 }
@@ -1757,7 +1758,16 @@ function bridgeDot(){
   d.style.borderColor = ok ? "#0e3b2c" : "#3a1216";
 }
 /* ================= init ================= */
-try{ renderActs();renderRes();bridgeDot();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
+try{ function __showErr(msg, stack){
+  var d = document.getElementById("errBar");
+  if (!d) { d = document.createElement("div"); d.id = "errBar";
+    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#3a1216;color:#ffd9de;font:10px monospace;padding:6px;max-height:45vh;overflow:auto;white-space:pre-wrap";
+    document.body.appendChild(d); }
+  d.textContent += "\n" + msg + (stack ? "\n" + stack : "");
+}
+try {
+  renderActs();renderRes();bridgeDot();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts();
+} catch(e) { __showErr("init: " + e.message, e.stack); } }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
   font:12px monospace;padding:10px 14px;text-align:center">当前是不跑脚本的预览 · 请用 Safari 打开（长按 → 共享 → 在 Safari 中打开）</div></noscript>
