@@ -321,8 +321,6 @@ static Bridge *gBridge = nil;
     return YES;
 }
 
-@end
-
 - (void)keyboardWillChange:(NSNotification *)n {
     CGRect end = [n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
     double dur = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
@@ -340,6 +338,9 @@ static Bridge *gBridge = nil;
         self.web.frame = self.window.bounds;
     }];
 }
+
+@end
+
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
