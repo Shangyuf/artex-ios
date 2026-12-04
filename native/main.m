@@ -205,6 +205,10 @@ static Bridge *gBridge = nil;
     self.web.opaque = NO;
     self.web.backgroundColor = [UIColor blackColor];
     self.web.scrollView.bounces = NO;
+    self.web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    self.web.scrollView.contentInset = UIEdgeInsetsZero;
+    self.web.scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
+    self.web.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.bridge.web = self.web;
 
     NSString *path = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html"];
@@ -213,6 +217,9 @@ static Bridge *gBridge = nil;
 
     UIViewController *vc = [UIViewController new];
     vc.view = self.web;
+    vc.view.frame = self.window.bounds;
+    vc.edgesForExtendedLayout = UIRectEdgeAll;
+    vc.extendedLayoutIncludesOpaqueBars = YES;
     self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
 
