@@ -192,6 +192,8 @@ body{overscroll-behavior:none}
 }
 @media (min-width:900px){ .pages{max-width:1080px} }
 @media (max-height:640px){ #boot h1{font-size:22px} .radar{width:170px;height:170px} }
+#ctxWrap{flex:1;height:4px;background:#101a1f;border-radius:3px;overflow:hidden;min-width:40px;max-width:120px}
+#ctxBar{display:block;height:100%;width:0;background:var(--acc);transition:width .2s,background .2s}
 </style>
 </head>
 <body>
@@ -288,6 +290,7 @@ body{overscroll-behavior:none}
       <div class="head">
         <button class="btn sm ghost" onclick="go('act',tabBtn('act'))">←</button>
         <b id="chatTitle">对话</b><span id="chatChip">未配置模型</span>
+        <div id="ctxWrap" title="上下文占用"><i id="ctxBar"></i></div>
         <div class="sp"></div>
         <button class="btn sm ghost" onclick="clearChat()">清空</button>
       </div>
@@ -1006,12 +1009,31 @@ function clearChat(){
   const c = curConvo(); if (!c) return;
   c.msgs = []; c.title = '新对话'; saveConvos(); renderMsgs(); renderConvos();
 }
+/* 上下文占用估算：窗口 24 条，单条 8000 字，预算按 60000 字上限 */
+const CTX_MSG_MAX = 24, CTX_CHAR_MAX = 60000;
+function ctxUpdate(){
+  const bar = document.getElementById("ctxBar");
+  const wrap = document.getElementById("ctxWrap");
+  if (!bar) return;
+  const c = curConvo();
+  let chars = 0, n = 0;
+  if (c) {
+    const last = c.msgs.slice(-CTX_MSG_MAX);
+    n = last.length;
+    chars = last.reduce(function(a, m){ return a + Math.min((m.content || "").length, 8000); }, 0);
+  }
+  const pct = Math.min(100, Math.round(chars / CTX_CHAR_MAX * 100));
+  bar.style.width = pct + "%";
+  bar.style.background = pct > 85 ? "var(--bad)" : pct > 60 ? "var(--warn)" : "var(--acc)";
+  if (wrap) wrap.title = "上下文 " + pct + "% · " + n + "/" + CTX_MSG_MAX + " 条 · " + chars + " 字";
+}
 function renderMsgs(){
   const box = document.getElementById('msgList');
   const c = curConvo();
   document.getElementById('chatChip').textContent = profs[curProf] ? profs[curProf].model : '未配置模型';
   if (!c || !c.msgs.length) {
     box.innerHTML = '<div class="msg s">说一句目标。技能与弹药按内容自动挂载。</div>';
+    ctxUpdate();
     return;
   }
   box.innerHTML = '';
@@ -1085,6 +1107,7 @@ function renderMsgs(){
     box.appendChild(d);
   });
   box.lastChild.scrollIntoView({block:'end'});
+  ctxUpdate();
 }
 
 function pickContext(q){
