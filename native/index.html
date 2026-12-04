@@ -327,7 +327,7 @@ window.addEventListener("unhandledrejection", function(e){
         <div class="row" style="margin-top:10px">
           <button class="btn sm ghost" onclick="go('bench',tabBtn('bench'))">终端</button>
           <button class="btn sm ghost" onclick="go('bench',tabBtn('bench'))">产物目录</button>
-          <button class="btn sm ghost" onclick="go('api',tabBtn('api'))">权限</button>
+          <button class="btn sm ghost" onclick="go('perm',tabBtn('perm'))">权限</button>
         </div>
       </div>
       <div class="card round" onclick="go('api',tabBtn('api'))">
@@ -403,6 +403,14 @@ fs.list()"></textarea>
         <button class="btn ghost" onclick="termProbe()">自检</button>
         <button class="btn ghost" onclick="termHelp()">帮助</button>
       </div>
+    </section>
+    <!-- 权限 -->
+    <section class="page" id="p-perm">
+      <div class="head"><b>权限</b><span id="permState">未读取</span><div class="sp"></div>
+        <button class="btn sm ghost" onclick="permLoad()">刷新</button></div>
+      <div class="sub">系统权限状态，点「去设置」可跳转</div>
+      <div id="permList"></div>
+      <p class="note">沙盒目录本身不需要授权；照片、通知才会弹系统框。</p>
     </section>
     <!-- 弹药库 -->
     <section class="page" id="p-ammo">
@@ -533,6 +541,7 @@ fs.list()"></textarea>
     <button data-t="act" onclick="go('act',this)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6M19 5v6"/></svg>对话</button>
     <button data-t="bench" onclick="go('bench',this)"><svg viewBox="0 0 24 24"><path d="M5 8l7-4 7 4-7 4z"/><path d="M5 12l7 4 7-4M5 16l7 4 7-4"/></svg>工作台</button>
     <button data-t="term" onclick="go('term',this)"><svg viewBox="0 0 24 24"><path d="M5 7l5 5-5 5"/><path d="M12 17h7"/></svg>终端</button>
+    <button data-t="perm" onclick="go('perm',this)"><svg viewBox="0 0 24 24"><path d="M12 4l7 3v5c0 4-3 6-7 8-4-2-7-4-7-8V7z"/></svg>权限</button>
     <button data-t="ammo" onclick="go('ammo',this)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>弹药库</button>
     <button data-t="sk" onclick="go('sk',this)"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 9h6M9 13h6"/></svg>技能</button>
     <button data-t="res" onclick="go('res',this)"><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/></svg>战果</button>
@@ -741,9 +750,11 @@ const PROMPT = `你是 POSGEX 作战台的分析内核。
 - 多步就给编号步骤，关键处给校验方法
 - 没有依据的推断要标注"推测"
 
-## 本机工具
-- 终端页能跑 JS：dis(hex) 单条反汇编，disRange(bytes, base, n) 按范围，fs.list / fs.readB64 / fs.write 读写沙盒
-- 需要用户跑脚本时，直接给可粘贴进终端的 JS
+## 本机工具（App 内真的能跑）
+- 终端页执行 JS，接口：dis(hex)、disRange(bytes, base, n)、fs.list()、fs.readB64(name)、fs.write(name, text)
+- 沙盒目录与文件由 App 直接暴露，你不需要用户贴输出：回复里放 js 代码块，界面会出现「运行这段」按钮
+- 需要看目录就先写 await fs.list()；需要看文件就先写 await fs.readB64("文件名")
+- 拿到结果再判断，不要先问用户有没有权限
 
 ## 边界
 - 只做用户要求的事，不加道德说教
@@ -789,6 +800,7 @@ function go(id,btn){
     if(id==='act'){ renderConvos(); }
     if(id==='res'){ renderRes(); }
     if(id==='api'){ renderProfs(); }
+    if(id==='perm'){ permLoad(); }
     if(id==='bench'){ renderCmds(); renderArts(); }
   }catch(e){ if(window.toast) toast("渲染出错：" + e.message); }
 }
@@ -1102,6 +1114,16 @@ function ctxUpdate(){
   bar.style.background = pct > 85 ? "var(--bad)" : pct > 60 ? "var(--warn)" : "var(--acc)";
   if (wrap) wrap.title = "上下文 " + pct + "% · " + n + "/" + CTX_MSG_MAX + " 条 · " + chars + " 字";
 }
+function runFromMsg(code){
+  go("term", tabBtn("term"));
+  const ta = document.getElementById("termIn");
+  if (ta) ta.value = code;
+  setTimeout(function(){ termRun(); }, 120);
+}
+function extractJs(txt){
+  const m = txt.match(/```(?:js|javascript)?\n([\s\S]*?)```/);
+  return m ? m[1] : null;
+}
 function renderMsgs(){
   const box = document.getElementById('msgList');
   const c = curConvo();
@@ -1180,6 +1202,16 @@ function renderMsgs(){
     }, 550); });
     d.addEventListener('touchend', function(){ clearTimeout(lp); });
     d.addEventListener('touchmove', function(){ clearTimeout(lp); });
+    const jsCode = (m.role !== "user") ? extractJs(txt) : null;
+    if (jsCode) {
+      const bar = document.createElement("div");
+      bar.style.cssText = "margin-top:6px";
+      const b = document.createElement("button");
+      b.className = "btn sm";
+      b.textContent = "▷ 运行这段";
+      b.onclick = function(ev){ ev.stopPropagation(); runFromMsg(jsCode); };
+      bar.appendChild(b); d.appendChild(bar);
+    }
     box.appendChild(d);
   });
   box.lastChild.scrollIntoView({block:'end'});
@@ -1795,6 +1827,41 @@ window.SCHEME = {
     } catch(e) { return null; }
   }
 };
+async function permLoad(){
+  const box = document.getElementById("permList");
+  const st = document.getElementById("permState");
+  if (!(window.N && window.N.available)) {
+    if (st) st.textContent = "原生桥不可用";
+    return;
+  }
+  st.textContent = "读取中…";
+  const r = await N.call("perm.status", {});
+  st.textContent = "已读取";
+  if (!box) return;
+  box.innerHTML = "";
+  const rows = [
+    ["照片", r.photo || "未知", "相册选图需要"],
+    ["通知", r.notify || "未知", "任务完成提示"],
+    ["文件共享", r.file || "-", "Files 里可访问沙盒"],
+    ["后台运行", r.bg || "-", "切屏不中断"]
+  ];
+  rows.forEach(function(it){
+    const d = document.createElement("div");
+    d.className = "kv";
+    const left = document.createElement("span");
+    left.textContent = it[0] + "（" + it[2] + "）";
+    const right = document.createElement("span");
+    right.textContent = it[1];
+    right.style.color = /允许|全部|开启|已声明/.test(it[1]) ? "var(--acc)" : "var(--warn)";
+    d.appendChild(left); d.appendChild(right);
+    box.appendChild(d);
+  });
+  const b = document.createElement("button");
+  b.className = "btn wide"; b.style.marginTop = "12px";
+  b.textContent = "去系统设置";
+  b.onclick = function(){ N.call("perm.open", {}); };
+  box.appendChild(b);
+}
 function bridgeDot(){
   const d = document.getElementById("bridgeDot");
   if (!d) return;
@@ -1814,6 +1881,7 @@ try{ function __showErr(msg, stack){
 }
 try {
   renderActs();renderRes();bridgeDot();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts();
+setTimeout(function(){ try{ wsCheck(); }catch(e){} }, 900);
 } catch(e) { __showErr("init: " + e.message, e.stack); } }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;

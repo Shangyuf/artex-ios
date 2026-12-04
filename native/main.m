@@ -2,6 +2,7 @@
 #import <WebKit/WebKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import <UserNotifications/UserNotifications.h>
+#import <Photos/Photos.h>
 
 @interface Bridge : NSObject <WKScriptMessageHandler, WKURLSchemeHandler>
 @property (nonatomic, weak) WKWebView *web;
@@ -158,10 +159,32 @@ static Bridge *gBridge = nil;
         [self notifyTitle:body[@"title"] text:body[@"text"]];
         [self reply:ident ok:YES payload:@{}]; return;
     }
+    if ([action isEqualToString:@"perm.status"]) {
+        [self permStatus:ident]; return;
+    }
+    if ([action isEqualToString:@"perm.open"]) {
+        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:UIApplicationOpenSettingsURLString] options:@{} completionHandler:nil];
+        [self reply:ident ok:YES payload:@{}]; return;
+    }
     if ([action isEqualToString:@"info"]) {
         [self reply:ident ok:YES payload:@{@"docs":[self docsPath], @"ios":[[UIDevice currentDevice] systemVersion]}]; return;
     }
     [self reply:ident ok:NO payload:@{@"error":@"unknown action"}];
+}
+
+- (void)permStatus:(NSString *)ident {
+    PHAuthorizationStatus ph = [PHPhotoLibrary authorizationStatus];
+    NSString *photo = ph == PHAuthorizationStatusAuthorized ? @"全部" :
+                      ph == PHAuthorizationStatusLimited ? @"受限" :
+                      ph == PHAuthorizationStatusDenied ? @"拒绝" : @"未询问";
+    [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *s){
+        NSString *notify = s.authorizationStatus == UNAuthorizationStatusAuthorized ? @"已允许" :
+                           s.authorizationStatus == UNAuthorizationStatusDenied ? @"拒绝" : @"未询问";
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self reply:ident ok:YES payload:@{@"photo":photo, @"notify":notify,
+                @"file": @"开启（Files 可见）", @"bg": @"音频保活已声明"}];
+        });
+    }];
 }
 
 - (void)doFetch:(NSDictionary *)body ident:(NSString *)ident {
