@@ -42,3 +42,10 @@ jobs:
         with:
           name: ipa
           path: dist/out.ipa
+
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hello
+        run: echo "ubuntu runner ok"; ls -la
