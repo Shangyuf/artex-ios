@@ -200,10 +200,38 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
 </head>
 <body>
 <script>
+window.__errs = [];
+function __showErr(msg, stack){
+  try {
+    var d = document.getElementById("errBar");
+    if (!d) { d = document.createElement("div"); d.id = "errBar";
+      d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#3a1216;color:#ffd9de;font:10px monospace;padding:6px;max-height:45vh;overflow:auto;white-space:pre-wrap";
+      (document.body || document.documentElement).appendChild(d); }
+    var line = msg + (stack ? "\n" + stack : "");
+    window.__errs.push(line);
+    d.textContent = window.__errs.slice(-6).join("\n---\n");
+  } catch(e) {}
+}
+window.onerror = function(m, src, ln, col, err){
+  __showErr((m || "error") + " @" + (src || "?") + ":" + ln + ":" + col, err && err.stack);
+  return false;
+};
+window.addEventListener("unhandledrejection", function(e){
+  var r = e && e.reason;
+  __showErr("Promise: " + ((r && r.message) || String(r)), r && r.stack);
+});
+</script>
+<script>
 (function(){
   var MH = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
   window.N = { available: !!MH };
-  if (!MH) return;
+  if (!MH) {
+    window.N.call = function(a){ return Promise.resolve({ ok:false, error:"无原生桥" }); };
+    window.N.fetch = function(){ return Promise.resolve({ ok:false, status:0, _text:"" }); };
+    window.N.files = { list:function(){return Promise.resolve({items:[]})}, write:function(){return Promise.resolve({ok:false})}, read:function(){return Promise.resolve({text:""})}, del:function(){return Promise.resolve({ok:false})} };
+    window.N.notify = function(){ return Promise.resolve(); };
+    return;
+  }
   var seq = 0, waiting = {};
   window.__nlog = [];
   function nlog(s){ try { window.__nlog.push(new Date().toISOString().slice(11,19) + " " + s); if (window.__nlog.length > 40) window.__nlog.shift(); } catch(e){} }
@@ -734,12 +762,14 @@ let bi=0;
   const box=document.getElementById('bootlines');
   const step=()=>{
     if(bi>=LINES.length){
-      document.querySelector('#boot .foot').style.opacity=1;
+      const foot = document.querySelector('#boot .foot');
+      if (foot) foot.style.opacity = 1;
       return;
     }
     const [a,c]=LINES[bi],el=document.createElement('div');
     el.className='line ok';el.innerHTML=`<span>${a}</span><b>${c}</b>`;
-    box.appendChild(el);requestAnimationFrame(()=>{el.style.transition='.2s';el.style.opacity=1});
+    if (box) box.appendChild(el);
+    requestAnimationFrame(()=>{el.style.transition='.2s';el.style.opacity=1});
     bi++;setTimeout(step,190);
   };
   setTimeout(step,1320);
@@ -2172,30 +2202,6 @@ if (window.visualViewport) {
   SKILLS = SKILLS.concat(S);
   try { renderSkills(); render(); } catch(e) {}
 })();
-</script>
-<script>
-window.addEventListener("error", function(e){
-  var d = document.getElementById("errBar");
-  if (!d) { d = document.createElement("div"); d.id = "errBar";
-    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#3a1216;color:#ffd9de;font:11px monospace;padding:6px 10px;max-height:40vh;overflow:auto";
-    document.body.appendChild(d); }
-  d.textContent += "\n" + (e.message || "error") + " @" + (e.filename || "") + ":" + (e.lineno || 0);
-});
-window.addEventListener("unhandledrejection", function(e){
-  var d = document.getElementById("errBar");
-  if (!d) { d = document.createElement("div"); d.id = "errBar";
-    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99;background:#3a1216;color:#ffd9de;font:11px monospace;padding:6px 10px;max-height:40vh;overflow:auto";
-    document.body.appendChild(d); }
-  d.textContent += "\nPromise: " + ((e.reason && e.reason.message) || e.reason || "reject");
-});
-setTimeout(function(){
-  var d = document.getElementById("errBar");
-  if (d) return;
-  var b = document.createElement("div");
-  b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:98;background:#101a1f;color:#7f9aa6;font:10px monospace;padding:4px 10px";
-  b.textContent = "bridge=" + (window.N && window.N.available ? "on" : "off") + " webkit=" + (typeof window.webkit) + " handlers=" + (window.webkit && window.webkit.messageHandlers ? Object.keys(window.webkit.messageHandlers).join(",") : "-");
-  document.body.appendChild(b);
-}, 1200);
 </script>
 </body>
 </html>
