@@ -129,7 +129,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 /* 对话页 */
 #p-act{padding-bottom:12px}
 .chatwrap{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
-.msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:clamp(12.5px,3.5vw,15px);white-space:pre-wrap;word-break:break-word;user-select:text}
+.msg{max-width:92%;padding:9px 12px;border-radius:14px;font-size:clamp(12.5px,3.5vw,15px);white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg.u{align-self:flex-end;background:#0b2a22;border:1px solid #14513c;color:#d8fff0}
 .msg.a{align-self:flex-start;background:#0a1216;border:1px solid var(--line);color:var(--fg)}
 .msg.s{align-self:center;color:var(--dim2);font-size:11px;background:none;border:0}
@@ -145,9 +145,9 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 #p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
 .composerHint{display:block;font-size:0.72rem;color:#7f9aa6;padding:2px 4px}
 .composer.busy .composerHint{display:block}
-.composer #stopBtn{display:inline-flex;background:#101a1f;border-color:#22333c;color:#5f7b87}
-.composer.busy #stopBtn{background:#2a1013;border-color:#5a1c22;color:#ff8c97}
-.composer.busy #sendBtn{opacity:.45}
+
+.composer #sendBtn{width:44px;flex:none;border-radius:22px;padding:0;font-size:1.05rem}
+.composer.busy #sendBtn{background:#2a1013;border-color:#5a1c22;color:#ff8c97}
 .composer{display:flex;gap:8px;padding:6px 0 4px;border-top:1px solid var(--line);background:#05080a}
 .composer textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
 .composer button{width:46px;flex:none;border-radius:22px;padding:0}
@@ -187,7 +187,7 @@ body{overscroll-behavior:none}
 .inputbar{bottom:calc(52px + env(safe-area-inset-bottom))}
 .composer{padding:6px 0 calc(4px + env(safe-area-inset-bottom))}
 @media (min-width:600px){
-  .pages{max-width:900px;margin:0 auto}
+  .pages{max-width:720px;margin:0 auto}
   .grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
   .msg{max-width:min(80%,700px)}
   .sheet{max-width:640px;margin:0 auto}
@@ -302,8 +302,7 @@ body{overscroll-behavior:none}
         <input type="file" id="fileAny" style="display:none">
         <input type="file" id="fileVid" accept="video/*" style="display:none">
         <textarea id="chatIn" rows="1" placeholder="说话，或发图片 / 文件…"></textarea>
-        <button class="btn" id="stopBtn" onclick="stopSend()">■</button>
-        <button class="btn" id="sendBtn" onclick="sendMsg()">↑</button>
+        <button class="btn" id="sendBtn" onclick="onSendTap()">↑</button>
       </div>
     </section>
 
@@ -1258,15 +1257,25 @@ function hostOf(u){ try { return new URL(u).host; } catch(e) { return "接口"; 
 let busy = false;
 let curCtrl = null;
 let stopped = false;
+function onSendTap(){
+  if (busy) { stopSend(); return; }
+  sendMsg();
+}
 function stopSend(){
   stopped = true;
   try { if (curCtrl) curCtrl.abort(); } catch(e) {}
   toast("已停止");
 }
+function updateSendBtn(){
+  const b = document.getElementById("sendBtn");
+  if (!b) return;
+  b.textContent = busy ? "■" : "↑";
+  b.title = busy ? "停止" : "发送";
+}
 function updateHint(){
   const el = document.querySelector(".composerHint");
-  if (!el) return;
-  el.textContent = busy ? ("生成中，可直接发 · 排队 " + queue.length) : "生成中也可直接发（自动排队）";
+  if (el) el.textContent = busy ? ("生成中，可直接发 · 排队 " + queue.length) : "生成中也可直接发（自动排队）";
+  updateSendBtn();
 }
 function flushQueue(){
   if (busy || stopped || !queue.length) return;
@@ -1418,7 +1427,7 @@ async function sendMsg(){
     finally {
       busy = false;
       var c = document.getElementById("composer"); if (c) c.classList.remove("busy");
-      updateHint();
+      updateHint(); updateSendBtn();
       flushQueue();
     }
   };
