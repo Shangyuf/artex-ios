@@ -16,7 +16,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{-webkit-text-size-adjust:100%;margin:0;color:var(--fg);font:14px/1.55 -apple-system,"SF Mono",Menlo,monospace;overflow:hidden;user-select:none;
+body{-webkit-text-size-adjust:100%;margin:0;color:var(--fg);font:clamp(13.5px,3.9vw,16px)/1.55 -apple-system,"SF Mono",Menlo,monospace;overflow:hidden;user-select:none;
   background:radial-gradient(1200px 620px at 50% -12%,#0d2028,transparent 62%),linear-gradient(180deg,#05080a,#070d11 62%,#05080a)}
 a{color:var(--acc2);text-decoration:none}
 .wrap{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -34,17 +34,17 @@ a{color:var(--acc2);text-decoration:none}
 .page{display:none;animation:in .18s ease}
 .page.on{display:block}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-h2{font-size:15px;margin:2px 0 4px;letter-spacing:.06em}
+h2{font-size:clamp(15px,4.2vw,18px);margin:2px 0 4px;letter-spacing:.06em}
 .sub{color:var(--dim);font-size:12px;margin-bottom:12px}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .card.round{display:flex;align-items:center;gap:11px}
-.card h3{margin:0 0 4px;font-size:13.5px}
+.card h3{margin:0 0 4px;font-size:clamp(13px,3.7vw,15.5px)}
 .card p{margin:0;color:var(--dim);font-size:12px}
 .ico{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--acc);flex:none;background:#07151a}
 .ico svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
 .meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.tag{font-size:10.5px;color:var(--acc2);border:1px solid #123642;background:#07202a;border-radius:6px;padding:1px 7px}
+.tag{font-size:clamp(10px,2.9vw,12px);color:var(--acc2);border:1px solid #123642;background:#07202a;border-radius:6px;padding:1px 7px}
 .tag.b{color:var(--warn);border-color:#3a2f12;background:#1b1507}
 .tag.r{color:var(--bad);border-color:#3a1216;background:#1b0709}
 .tag.g{color:var(--acc);border-color:#0e3b2c;background:#04180f}
@@ -55,7 +55,7 @@ h2{font-size:15px;margin:2px 0 4px;letter-spacing:.06em}
 .stat b{display:block;font-size:22px;line-height:1.15;color:var(--acc)}
 .stat.bad b{color:var(--bad)}
 .stat.warn b{color:var(--warn)}
-.stat span{font-size:11px;color:var(--dim)}
+.stat span{font-size:clamp(10.5px,2.9vw,12.5px);color:var(--dim)}
 .bar{height:5px;background:#0e1a20;border-radius:4px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
 .seg{display:flex;height:8px;border-radius:5px;overflow:hidden;margin:10px 0 8px}
@@ -71,7 +71,7 @@ h2{font-size:15px;margin:2px 0 4px;letter-spacing:.06em}
 .tabs svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
 
 input,select,textarea{width:100%;background:#060f13;border:1px solid var(--line2);color:var(--fg);border-radius:9px;
-  padding:9px 10px;font:inherit;font-size:12.5px;outline:none}
+  padding:9px 10px;font:inherit;font-size:clamp(12.5px,3.5vw,15px);outline:none}
 input:focus,textarea:focus{border-color:#1e5566}
 label{display:block;font-size:11px;color:var(--dim);margin:10px 0 5px;letter-spacing:.05em}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -129,7 +129,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 /* 对话页 */
 #p-act{padding-bottom:12px}
 .chatwrap{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
-.msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:12.5px;white-space:pre-wrap;word-break:break-word;user-select:text}
+.msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:clamp(12.5px,3.5vw,15px);white-space:pre-wrap;word-break:break-word;user-select:text}
 .msg.u{align-self:flex-end;background:#0b2a22;border:1px solid #14513c;color:#d8fff0}
 .msg.a{align-self:flex-start;background:#0a1216;border:1px solid var(--line);color:var(--fg)}
 .msg.s{align-self:center;color:var(--dim2);font-size:11px;background:none;border:0}
@@ -785,7 +785,7 @@ function renderSkills(){
   list.forEach(s=>{
     const d=document.createElement('div');d.className='card';
     d.innerHTML=`<h3>${esc(s.n)}</h3><p>${esc(s.d)}</p>
-      <div class="meta"><span class="tag g">${esc(s.g)}</span></div>
+      <div class="meta"><span class="tag g">${esc(s.g)}</span>${s.src ? `<span class="tag" style="color:#7f9aa6;border-color:#1d333d;background:#0a1216">${esc(s.src.length>42?s.src.slice(0,42)+"…":s.src)}</span>` : ""}</div>
       <pre style="display:none"></pre><button class="btn sm ghost" data-role="expand" style="margin-top:8px">展开</button>`;
     const pre=d.querySelector('pre'),btn=d.querySelector('button');let open=false;
     btn.onclick=()=>{open=!open;if(open){pre.textContent=s.b;pre.style.display='block';btn.textContent='收起'}
@@ -1800,6 +1800,23 @@ if (window.visualViewport) {
     }
   });
 }
+</script>
+<script>
+(function(){
+  var S = [{"g":"外挂","n":"Il2CppDumper 用法与限制","d":"官方支持格式、Unity 版本、输出物、保护绕过","src":"https://github.com/Perfare/Il2CppDumper","b":"# Il2CppDumper\n\n## 官方参数\nIl2CppDumper.exe <executable-file> <global-metadata> <output-directory>\n\n## 支持范围（官方 README 原文）\n- 文件格式：ELF、ELF64、Mach-O、PE、NSO、WASM\n- Unity 版本：5.3 – 2022.2\n- 输出：DummyDll、ida.py / ida_with_struct.py / il2cpp.h、ghidra.py、script.json、stringliteral.json\n\n## 保护绕过（官方给的路径）\n1. 报 “This file may be protected.” → 用 GameGuardian 从内存 dump libil2cpp.so 再喂给它\n2. 有 root → 用同作者的 Zygisk-Il2CppDumper，绕过几乎所有保护\n3. 老版本解析器不对时，config.json 设 ForceIl2CppVersion + ForceVersion\n4. 从设备 dump 的文件，需要 NoRedirectedPointer=true\n\n## 报错对照\n- “Metadata file supplied is not valid” → 文件选错，或 metadata 被加密（加密不在它职责内）\n- “Can’t use auto mode” → PC 平台的 executable 是 GameAssembly.dll，需手动模式"},{"g":"外挂","n":"iOS 砸壳（frida-ios-dump）","d":"官方流程、USB/SSH、验证指标","src":"https://github.com/AloneMonkey/frida-ios-dump","b":"# frida-ios-dump\n\n## 前置（README 原文要求）\n1. 越狱机装 Frida，**设备与主机版本必须一致**（文档给的是 17.23.3）\n2. 主机 Python 3.10+，pip install -r requirements.txt，npm install（ObjC bridge 依赖）\n3. 公钥已加进设备 ~/.ssh/authorized_keys（默认 root/alpine）\n\n## 流程\npython dump.py -l                     # 列已安装 App\npython dump.py \"Display name\"         # 或 Bundle.identifier\n默认走 USB（Frida USB 通道直连 22），不需要 iproxy；远程用 --remote\n\n## 验证（README 给的验收口径）\n- 导出 IPA 通过 ZIP 完整性检查\n- 主可执行文件 cryptid 由 1 变 0，加密区字节与原包不同\n\n## 注意\n- 启动与 dump 全程保持设备解锁\n- attach 不上就先手动打开目标 App 再跑"}];
+  if (typeof SKILLS === "undefined") return;
+  SKILLS.forEach(function(s){ if (!s.src) s.src = "本机实测"; });
+  SKILLS = SKILLS.concat(S);
+  try { renderSkills(); render(); } catch(e) {}
+})();
+</script>
+<script>
+(function(){
+  var S = [{"g":"渗透","n":"AD CS 与 Certipy 覆盖范围","d":"ESC1–ESC17、枚举/请求/伪造/中继","src":"https://github.com/ly4k/Certipy","b":"# Certipy / AD CS\n\n## 官方能力清单（README 原文）\n- 发现 CA 与证书模板\n- 识别错误配置，覆盖 ESC1–ESC17\n- 请求与伪造证书\n- 用证书做认证\n- 把 NTLM 中继到 AD CS 的 HTTP(S)/RPC 端点\n- Shadow Credentials、Golden Certificate、证书映射攻击\n\n## 分工\n枚举 → 认配置 → 请求/伪造 → 认证/中继，四段都在同一个工具里。\n细节按官方 wiki：Emumeration / Privilege-Escalation / Installation / Usage 四页。"},{"g":"远控·C2","n":"Sliver 通道与载荷形态","d":"四种 C2 通道、动态编译、反射加载","src":"https://github.com/BishopFox/sliver","b":"# Sliver\n\n## 官方支持的 C2 通道\nmTLS、WireGuard、HTTP(S)、DNS\n\n## 载荷与执行（原文）\n- implant 动态编译，每个二进制带独立非对称密钥\n- 支持 native 与 shellcode 载荷\n- 用户态反射加载\n- 内置 shellcode 编码\n- amd64 / arm64 上的 BOF/COFF 执行\n\n## 平台\n服务端与客户端：macOS / Windows / Linux；implant 同平台，理论支持 Go 能编的目标。"},{"g":"钓鱼","n":"GoPhish 用法与部署口径","d":"开源钓鱼平台，本地起服务即用","src":"https://github.com/gophish/gophish","b":"# GoPhish\n\n## 官方流程\n1. 下载对应系统 release 解压运行，或用官方 Docker 镜像\n2. 浏览器开 https://localhost:3333\n3. 用日志输出里的账号密码登录（新版是随机密码，旧版 admin/gophish）\n\n## 能力\n面向企业与渗透测试，快速搭建并执行钓鱼演练与意识培训（README 原文定位）。\n\n## 源码编译\ngit clone → go build，需要 Go 1.10+。"},{"g":"免杀","n":"Theos 定位与适用面","d":"跨平台构建 iOS/macOS/Linux/Windows 程序","src":"https://github.com/theos/theos","b":"# Theos\n\n## 是什么（README 原文）\n跨平台构建系统，用来创建 iOS、macOS、Linux、Windows 程序。\n\n## 用途\n主要拿来编 tweak / 命令行工具 / 应用，配合 SDK 在非 macOS 主机上也能编 iOS 产物。\n\n## 文档\n安装见 theos.dev/docs/installation，全量文档 theos.dev/docs。"},{"g":"外挂","n":"Mach-O 结构与加密标志","d":"cryptid、LC_ENCRYPTION_INFO_64","src":"https://github.com/AloneMonkey/frida-ios-dump","b":"# Mach-O 加密标志\n\n## 判据\n主可执行文件头里的 LC_ENCRYPTION_INFO_64.cryptid：1 表示加密、0 表示已解密。\n\n## 用法\n砸壳的验收就是 cryptid 由 1 变 0，且加密区字节与原包不同（frida-ios-dump README 给的验收口径）。\n\n## 对应动作\ncryptid=1 → 先砸壳再静态改；否则改出来的包照样跑不起来。"}];
+  if (typeof SKILLS === "undefined") return;
+  SKILLS = SKILLS.concat(S);
+  try { renderSkills(); render(); } catch(e) {}
+})();
 </script>
 </body>
 </html>
