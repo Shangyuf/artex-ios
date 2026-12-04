@@ -313,6 +313,8 @@ static Bridge *gBridge = nil;
     self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
 
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWillHide:) name:UIKeyboardWillHideNotification object:nil];
     [self.bridge ensureWorkspace];
     [[NSString stringWithFormat:@"POSGEX 工作区就绪 %@", [NSDate date]] writeToFile:[[self.bridge docsPath] stringByAppendingPathComponent:@"posgex/hello.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     [self.bridge boot];
@@ -320,6 +322,24 @@ static Bridge *gBridge = nil;
 }
 
 @end
+
+- (void)keyboardWillChange:(NSNotification *)n {
+    CGRect end = [n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    double dur = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    CGFloat kb = MAX(0, self.window.bounds.size.height - end.origin.y);
+    [UIView animateWithDuration:dur animations:^{
+        CGRect f = self.window.bounds;
+        f.size.height = MAX(0, self.window.bounds.size.height - kb);
+        self.web.frame = f;
+    }];
+}
+
+- (void)keyboardWillHide:(NSNotification *)n {
+    double dur = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    [UIView animateWithDuration:dur animations:^{
+        self.web.frame = self.window.bounds;
+    }];
+}
 
 int main(int argc, char *argv[]) {
     @autoreleasepool {
