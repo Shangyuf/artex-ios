@@ -22,7 +22,7 @@ echo "== 链接 =="
 $CC -target $TARGET -isysroot "$SDK" -fuse-ld=lld \
   -o build/Posgex build/main.o \
   -framework UIKit -framework Foundation -framework WebKit \
-  -framework AVFoundation -framework UserNotifications -framework CoreGraphics \
+  -framework AVFoundation -framework UserNotifications -framework CoreGraphics -framework Photos \
   -L"$SDK/usr/lib" -lSystem
 
 echo "== 打包 app =="

@@ -28,6 +28,7 @@ jobs:
 
       - name: build
         run: |
+          set -o pipefail
           chmod +x native/build-linux.sh
           SDK_ROOT=$(pwd)/sdk bash native/build-linux.sh out 2>&1 | tee build.log
 
