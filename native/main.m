@@ -314,6 +314,7 @@ static Bridge *gBridge = nil;
     [self.window makeKeyAndVisible];
 
     [self.bridge ensureWorkspace];
+    [[NSString stringWithFormat:@"POSGEX 工作区就绪 %@", [NSDate date]] writeToFile:[[self.bridge docsPath] stringByAppendingPathComponent:@"posgex/hello.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     [self.bridge boot];
     return YES;
 }
