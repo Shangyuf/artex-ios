@@ -366,6 +366,7 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
 fs.list()"></textarea>
       <div class="row" style="margin-top:8px">
         <button class="btn wide" onclick="termRun()">运行</button>
+        <button class="btn ghost" onclick="termProbe()">自检</button>
         <button class="btn ghost" onclick="termHelp()">帮助</button>
       </div>
     </section>
@@ -1715,6 +1716,15 @@ async function termRun(){
   } catch(e) {
     termWrite("错误: " + e.message);
   }
+}
+async function termProbe(){
+  termWrite("-- 桥自检 --");
+  const info = await N.call("info", {});
+  termWrite("info: " + JSON.stringify(info).slice(0, 200));
+  const ls = await N.call("files.list", {});
+  termWrite("list: " + JSON.stringify(ls).slice(0, 300));
+  const w = await N.call("files.write", { name: "probe.txt", text: "ok" });
+  termWrite("write: " + JSON.stringify(w));
 }
 function termHelp(){
   termWrite([
