@@ -198,6 +198,36 @@ body{overscroll-behavior:none}
 </style>
 </head>
 <body>
+<script>
+(function(){
+  var MH = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
+  window.N = { available: !!MH };
+  if (!MH) return;
+  var seq = 0, waiting = {};
+  window.__native = function(o){
+    var cb = waiting[o.id]; if (!cb) return; delete waiting[o.id]; cb(o);
+  };
+  function call(action, payload){
+    return new Promise(function(res){
+      var id = "n" + (++seq);
+      waiting[id] = res;
+      var msg = payload || {}; msg.action = action; msg.id = id;
+      MH.postMessage(msg);
+    });
+  }
+  window.N.call = call;
+  window.N.fetch = function(url, opt){
+    return call("fetch", { url:url, method:(opt&&opt.method)||"GET", headers:(opt&&opt.headers)||{}, body:(opt&&opt.body)||"" });
+  };
+  window.N.files = {
+    list: function(){ return call("files.list", {}); },
+    write: function(name, text){ return call("files.write", { name:name, text:text }); },
+    read: function(name){ return call("files.read", { name:name }); },
+    del: function(name){ return call("files.delete", { name:name }); }
+  };
+  window.N.notify = function(t, x){ return call("notify", { title:t, text:x }); };
+})();
+</script>
 
 <div id="boot" onclick="this.style.display='none'">
   <!-- 第一段：P 标 -->
@@ -220,6 +250,7 @@ body{overscroll-behavior:none}
     <div class="dot"></div>
     <div class="logo">POSGEX</div>
     <div class="sp"></div>
+    <div class="chip" id="bridgeDot" title="原生桥">桥 ?</div>
     <div class="chip" id="modelChip">未接入模型</div>
   </div>
 
@@ -1693,8 +1724,16 @@ function termHelp(){
   ].join("\n"));
 }
 
+function bridgeDot(){
+  const d = document.getElementById("bridgeDot");
+  if (!d) return;
+  const ok = !!(window.N && window.N.available);
+  d.textContent = ok ? "桥 通" : "桥 断";
+  d.style.color = ok ? "var(--acc)" : "var(--bad)";
+  d.style.borderColor = ok ? "#0e3b2c" : "#3a1216";
+}
 /* ================= init ================= */
-try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
+try{ renderActs();renderRes();bridgeDot();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
 </script>
 <noscript><div style="position:fixed;inset:auto 0 0 0;z-index:99;background:#3a1206;color:#ffcc66;
   font:12px monospace;padding:10px 14px;text-align:center">当前是不跑脚本的预览 · 请用 Safari 打开（长按 → 共享 → 在 Safari 中打开）</div></noscript>
