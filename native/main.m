@@ -141,6 +141,9 @@ static Bridge *gBridge = nil;
 
 #pragma mark - 文件
 
+- (void)ensureWorkspace {
+    [[NSFileManager defaultManager] createDirectoryAtPath:[self dirPath] withIntermediateDirectories:YES attributes:nil error:nil];
+}
 - (NSString *)docsPath {
     return NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
 }
@@ -213,6 +216,7 @@ static Bridge *gBridge = nil;
     self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
 
+    [self.bridge ensureWorkspace];
     [self.bridge boot];
     return YES;
 }

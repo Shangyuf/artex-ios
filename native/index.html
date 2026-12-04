@@ -15,8 +15,8 @@
   --line:#132028;--line2:#1d333d;--card:#0a1216;--card2:#0c171c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{-webkit-text-size-adjust:100%;margin:0;color:var(--fg);font:1rem/1.55 -apple-system,"SF Mono",Menlo,monospace;overflow:hidden;user-select:none;
+html,body{height:100%;height:100dvh;overflow:hidden}
+body{-webkit-text-size-adjust:100%;-webkit-user-select:none;margin:0;color:var(--fg);font:1rem/1.55 -apple-system,"SF Mono",Menlo,monospace;overflow:hidden;user-select:none;
   background:radial-gradient(1200px 620px at 50% -12%,#0d2028,transparent 62%),linear-gradient(180deg,#05080a,#070d11 62%,#05080a)}
 a{color:var(--acc2);text-decoration:none}
 .wrap{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -29,7 +29,7 @@ a{color:var(--acc2);text-decoration:none}
 .sp{flex:1}
 .chip{font-size:10.5px;color:var(--dim);border:1px solid var(--line2);border-radius:20px;padding:3px 9px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.pages{flex:1;overflow-y:auto;padding:14px 14px 80px;scrollbar-width:none}
+.pages{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 10px;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
 .page{display:none;animation:in .18s ease}
 .page.on{display:block}
@@ -63,8 +63,7 @@ h2{font-size:1.18rem;margin:2px 0 4px;letter-spacing:.06em}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--dim)}
 .legend b{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px}
 
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(6,11,14,.94);border-top:1px solid var(--line);
-  backdrop-filter:blur(10px);padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:static;flex:none;display:flex;background:#060b0e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;background:none;border:0;color:var(--dim2);font:inherit;font-size:10.5px;padding:9px 0 12px;
   display:flex;flex-direction:column;align-items:center;gap:3px}
 .tabs button.on{color:var(--acc)}
@@ -133,7 +132,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 .msg.u{align-self:flex-end;background:#0b2a22;border:1px solid #14513c;color:#d8fff0}
 .msg.a{align-self:flex-start;background:#0a1216;border:1px solid var(--line);color:var(--fg)}
 .msg.s{align-self:center;color:var(--dim2);font-size:11px;background:none;border:0}
-.msg pre{max-height:none}
+.msg pre{max-height:none;-webkit-user-select:text;user-select:text}
 .inputbar{position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom));display:none;gap:8px;
   padding:8px 12px;background:rgba(6,11,14,.96);border-top:1px solid var(--line);backdrop-filter:blur(10px);z-index:20}
 .inputbar textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
@@ -177,7 +176,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 /* ===== 自适应 ===== */
 html{font-size:clamp(12.5px,4.1vw,17px)}
 body{overscroll-behavior:none}
-.pages{padding:12px 12px calc(66px + env(safe-area-inset-bottom))}
+.pages{padding:12px 12px 10px}
 .grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,44vw),1fr))}
 .card{padding:clamp(10px,2.6vw,16px)}
 .tabs button{font-size:0.72rem;padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
@@ -313,8 +312,25 @@ body{overscroll-behavior:none}
       <div class="hr"></div>
       <div class="head"><b>产物</b><span id="artCount">0</span><div class="sp"></div>
         <button class="btn sm ghost" onclick="addArt()">＋ 记录</button></div>
-      <div class="sub">ipa 版会落到沙盒目录，这里先记账</div>
+      <div class="sub" id="wsLine">工作区：未连接（网页版无沙盒）</div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn sm ghost" onclick="wsCheck()">自检</button>
+        <button class="btn sm ghost" onclick="wsCopy()">复制路径</button>
+      </div>
       <div id="artList"></div>
+    </section>
+    <!-- 终端 -->
+    <section class="page" id="p-term">
+      <div class="head"><b>终端</b><span id="termState">JS 引擎</span><div class="sp"></div>
+        <button class="btn sm ghost" onclick="termClear()">清屏</button></div>
+      <div class="sub">脚本台：JS 执行 + 沙盒读写 + arm64 反汇编（不 fork 外部程序）</div>
+      <pre id="termOut" style="max-height:46vh;min-height:120px"></pre>
+      <textarea id="termIn" rows="3" placeholder="dis(0xd65f03c0)
+fs.list()"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn wide" onclick="termRun()">运行</button>
+        <button class="btn ghost" onclick="termHelp()">帮助</button>
+      </div>
     </section>
     <!-- 弹药库 -->
     <section class="page" id="p-ammo">
@@ -444,6 +460,7 @@ body{overscroll-behavior:none}
     <button class="on" data-t="ov" onclick="go('ov',this)"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6M12 4v6M12 14v6"/></svg>总览</button>
     <button data-t="act" onclick="go('act',this)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M19 5h-6M19 5v6"/></svg>对话</button>
     <button data-t="bench" onclick="go('bench',this)"><svg viewBox="0 0 24 24"><path d="M5 8l7-4 7 4-7 4z"/><path d="M5 12l7 4 7-4M5 16l7 4 7-4"/></svg>工作台</button>
+    <button data-t="term" onclick="go('term',this)"><svg viewBox="0 0 24 24"><path d="M5 7l5 5-5 5"/><path d="M12 17h7"/></svg>终端</button>
     <button data-t="ammo" onclick="go('ammo',this)"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>弹药库</button>
     <button data-t="sk" onclick="go('sk',this)"><svg viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M9 9h6M9 13h6"/></svg>技能</button>
     <button data-t="res" onclick="go('res',this)"><svg viewBox="0 0 24 24"><path d="M12 4l2.5 5 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8z"/></svg>战果</button>
@@ -1058,8 +1075,13 @@ function renderMsgs(){
     }
     d.oncontextmenu = function(ev){ ev.preventDefault(); msgMenu(m); };
     let lp = null;
-    d.addEventListener('touchstart', function(){ lp = setTimeout(function(){ msgMenu(m); }, 450); });
+    d.addEventListener('touchstart', function(){ clearTimeout(lp); lp = setTimeout(function(){
+      const sel = window.getSelection ? String(window.getSelection()) : '';
+      if (sel && sel.trim().length > 1) return;
+      msgMenu(m);
+    }, 550); });
     d.addEventListener('touchend', function(){ clearTimeout(lp); });
+    d.addEventListener('touchmove', function(){ clearTimeout(lp); });
     box.appendChild(d);
   });
   box.lastChild.scrollIntoView({block:'end'});
@@ -1210,6 +1232,34 @@ function addCmd(){
   const v=prompt("命令 / 片段"); if(!v) return;
   cmds.unshift(v); LS.set("px_cmds",cmds); renderCmds();
 }
+let wsPath = "";
+async function renderArtsNative(){
+  if (!(window.N && window.N.available)) return;
+  const r = await N.files.list();
+  if (!r || !r.items) return;
+  const box=document.getElementById("artList"); const n=document.getElementById("artCount");
+  if(n) n.textContent=r.items.length; if(!box) return;
+  if(!r.items.length){ box.innerHTML="<div class=\"empty\">工作区还是空的</div>"; return; }
+  box.innerHTML="";
+  r.items.forEach(function(it){
+    const d=document.createElement("div"); d.className="card";
+    d.innerHTML="<h3></h3><p class=\"mono\"></p>";
+    d.querySelector("h3").textContent=it.name;
+    d.querySelector("p").textContent=it.path+" · "+(it.size/1024).toFixed(1)+"KB";
+    box.appendChild(d);
+  });
+}
+async function wsCheck(){
+  const line=document.getElementById("wsLine");
+  if (!(window.N && window.N.available)) { if(line) line.textContent="工作区：不可用（网页版 / 桥未加载）"; return; }
+  const info = await N.call("info", {});
+  wsPath = (info && info.docs) ? (info.docs + "/posgex") : "";
+  const r = await N.files.list();
+  const n = (r && r.items) ? r.items.length : 0;
+  if (line) line.textContent = "工作区：" + wsPath + " · " + n + " 个文件";
+  renderArtsNative();
+}
+function wsCopy(){ if(!wsPath){ toast("先点自检"); return; } navigator.clipboard?.writeText(wsPath); toast("路径已复制"); }
 function renderArts(){
   const box=document.getElementById("artList"); const n=document.getElementById("artCount");
   if(n) n.textContent=arts.length; if(!box) return;
@@ -1434,6 +1484,115 @@ async function sendMsg(){
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && document.activeElement?.id === 'chatIn') { e.preventDefault(); sendMsg(); }
 });
+
+/* ================= 终端 ================= */
+function termWrite(s){
+  const o = document.getElementById("termOut");
+  if (!o) return;
+  o.textContent += (o.textContent ? "\n" : "") + s;
+}
+function termClear(){ const o=document.getElementById("termOut"); if(o) o.textContent=""; }
+
+/* --- arm64 简易反汇编（覆盖常用指令族） --- */
+function dis(w){
+  const hex = (w >>> 0).toString(16).padStart(8, "0");
+  const m = (mask, val) => ((w & mask) >>> 0) === (val >>> 0);
+  const sgn = v => v >= 0 ? "+0x" + v.toString(16) : "-0x" + (-v).toString(16);
+  if (w === 0xd65f03c0) return hex + "  ret";
+  if (w === 0xd503201f) return hex + "  nop";
+  if (w === 0xd503233f) return hex + "  pacibsp";
+  if (w === 0xd50323bf) return hex + "  autibsp";
+  if (m(0xffc00000, 0xa9800000) || m(0xffc00000, 0xa9000000)) {
+    return hex + "  " + ((w & 0x00400000) ? "ldp" : "stp") + " {" + (w & 31) + ", " + ((w >>> 10) & 31) + "}, [x" + ((w >>> 5) & 31) + ", #" + (((w >>> 15) & 127) * 8) + "]";
+  }
+  if (m(0x9f000000, 0x90000000)) {
+    return hex + "  adrp x" + (w & 31) + ", #0x" + (((w >>> 5) & 0x7ffff) << 12).toString(16);
+  }
+  if (m(0x1f000000, 0x10000000)) return hex + "  adr x" + (w & 31) + ", #" + sgn((((w >>> 5) & 0x7ffff) << 2));
+  if (m(0x9f000000, 0x91000000) || m(0x9f000000, 0xd1000000)) {
+    return hex + "  " + ((w >>> 30) === 2 ? "add" : "sub") + " x" + (w & 31) + ", x" + ((w >>> 5) & 31) + ", #0x" + (((w >>> 10) & 0xfff)).toString(16);
+  }
+  if (m(0xffe0001f, 0xd4000001)) return hex + "  svc #" + ((w >>> 5) & 0xffff);
+  if (m(0x7c000000, 0x14000000)) {
+    let off = w & 0x3ffffff; if (off & 0x2000000) off -= 0x4000000;
+    return hex + "  " + ((w >>> 31) ? "bl" : "b") + " " + sgn(off * 4);
+  }
+  if (m(0xff000010, 0x54000000)) {
+    let off = (w >>> 5) & 0x7ffff; if (off & 0x40000) off -= 0x80000;
+    return hex + "  b." + ["eq","ne","cs","cc","mi","pl","vs","vc","hi","ls","ge","lt","gt","le","al","nv"][w & 15] + " " + sgn(off * 4);
+  }
+  if (m(0x7f000000, 0x34000000) || m(0x7f000000, 0x35000000)) {
+    let off = (w >>> 5) & 0x7ffff; if (off & 0x40000) off -= 0x80000;
+    return hex + "  cb" + ((w >>> 24) & 1 ? "nz" : "z") + " x" + (w & 31) + ", " + sgn(off * 4);
+  }
+  if (m(0x7f800000, 0x52800000) || m(0x7f800000, 0x72800000)) {
+    const imm = ((w >>> 5) & 0xffff) << (((w >>> 21) & 3) * 16);
+    return hex + "  mov" + (((w >>> 30) === 3) ? "k" : "z") + " w" + (w & 31) + ", #0x" + imm.toString(16);
+  }
+  if (m(0x3b000000, 0x39000000) || m(0x3b000000, 0x39000000)) {
+    const isLoad = (w & 0x00400000) !== 0;
+    return hex + "  " + (isLoad ? "ldr" : "str") + " w" + (w & 31) + ", [x" + ((w >>> 5) & 31) + ", #" + (((w >>> 10) & 0xfff) * 4) + "]";
+  }
+  if (m(0x3b200c00, 0x39400000)) {
+    return hex + "  ldrb w" + (w & 31) + ", [x" + ((w >>> 5) & 31) + ", #" + ((w >>> 10) & 0xfff) + "]";
+  }
+  if (m(0x9fc00000, 0xf9400000)) {
+    return hex + "  ldr x" + (w & 31) + ", [x" + ((w >>> 5) & 31) + ", #" + (((w >>> 10) & 0xfff) * 8) + "]";
+  }
+  if (m(0x9fc00000, 0xf9000000)) {
+    return hex + "  str x" + (w & 31) + ", [x" + ((w >>> 5) & 31) + ", #" + (((w >>> 10) & 0xfff) * 8) + "]";
+  }
+  return hex + "  .word";
+}
+function disRange(u8, base, count){
+  const out = [];
+  const n = Math.min(count || 32, Math.floor(u8.length / 4));
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  for (let i = 0; i < n; i++) {
+    const w = dv.getUint32(i * 4, true);
+    out.push("0x" + ((base || 0) + i * 4).toString(16) + ": " + dis(w));
+  }
+  return out.join("\n");
+}
+
+/* --- 文件桥（ipa 才有） --- */
+const fs = {
+  _has(){ return !!(window.N && window.N.available); },
+  async list(){ if(!this._has()) return []; const r = await N.files.list(); return r.items || []; },
+  async readB64(name){
+    if(!this._has()) return null;
+    const r = await N.files.read(name);
+    if (!r || !r.text) return null;
+    const bin = atob(r.text);
+    const u8 = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    return u8;
+  },
+  async write(name, text){ if(!this._has()) return false; return await N.files.write(name, text); }
+}
+
+async function termRun(){
+  const ta = document.getElementById("termIn");
+  const code = (ta.value || "").trim();
+  if (!code) return;
+  termWrite("> " + code.split("\n")[0] + (code.includes("\n") ? " …" : ""));
+  try {
+    const fn = new Function("dis", "disRange", "fs", "termWrite", "return (async()=>{ " + code + " })()");
+    const r = await fn(dis, disRange, fs, termWrite);
+    if (r !== undefined) termWrite(typeof r === "string" ? r : JSON.stringify(r, null, 1));
+  } catch(e) {
+    termWrite("错误: " + e.message);
+  }
+}
+function termHelp(){
+  termWrite([
+    "可用:",
+    "  dis(0xd65f03c0)                 单条反汇编",
+    "  disRange(await fs.readB64(\"a.bin\"), 0x1000, 40)  按范围反汇编",
+    "  await fs.list()                  沙盒文件列表（ipa）",
+    "  await fs.write(\"out.txt\", \"hi\")  写文件（ipa）"
+  ].join("\n"));
+}
 
 /* ================= init ================= */
 try{ renderActs();renderRes();renderCats();renderAmmo();renderSkills();renderProfs();render();renderConvos();renderCmds();renderArts(); }catch(e){ if(window.toast) toast("初始化出错："+e.message); }
