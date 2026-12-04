@@ -819,7 +819,7 @@ function renderSkills(){
 }
 
 /* ================= 战果 ================= */
-function addRes(){const v=prompt('战果内容');if(!v)return;ress.unshift({v,at:Date.now()});LS.set('px_res',ress);renderRes();render()}
+async function addRes(){const v=await askText('记一条战果','已验证的结论',true);if(!v)return;ress.unshift({v,at:Date.now()});LS.set('px_res',ress);renderRes();render();toast('已记录')}
 function clearRes(){ress=[];LS.set('px_res',ress);renderRes();render()}
 function exportRes(){
   const t=ress.map((r,i)=>`${i+1}. ${r.v}`).join('\n')||'（空）';
@@ -1256,9 +1256,39 @@ function renderCmds(){
     box.appendChild(d);
   });
 }
-function addCmd(){
-  const v=prompt("命令 / 片段"); if(!v) return;
-  cmds.unshift(v); LS.set("px_cmds",cmds); renderCmds();
+async function addCmd(){
+  const v = await askText("存一条命令", "命令或片段", true);
+  if (!v) return;
+  cmds.unshift(v); LS.set("px_cmds", cmds); renderCmds(); toast("已保存");
+}
+function askText(title, placeholder, multiline){
+  return new Promise(function(resolve){
+    const wrap = document.createElement("div");
+    wrap.className = "sheetWrap";
+    wrap.onclick = function(e){ if (e.target === wrap) { wrap.remove(); resolve(null); } };
+    const sh = document.createElement("div");
+    sh.className = "sheet";
+    const t = document.createElement("div");
+    t.textContent = title || "";
+    t.style.cssText = "font-size:0.86rem;color:#8aa6b2;padding:2px 4px 8px";
+    const box = document.createElement(multiline ? "textarea" : "input");
+    if (multiline) box.rows = 3;
+    box.placeholder = placeholder || "";
+    box.style.marginTop = "2px";
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.marginTop = "10px";
+    const ok = document.createElement("button");
+    ok.className = "btn wide"; ok.textContent = "确定";
+    const cancel = document.createElement("button");
+    cancel.className = "btn ghost"; cancel.textContent = "取消";
+    const done = function(v){ wrap.remove(); resolve(v); };
+    ok.onclick = function(){ done(box.value.trim()); };
+    cancel.onclick = function(){ done(null); };
+    sh.appendChild(t); sh.appendChild(box); row.appendChild(ok); row.appendChild(cancel); sh.appendChild(row);
+    wrap.appendChild(sh); document.body.appendChild(wrap);
+    setTimeout(function(){ box.focus(); }, 60);
+  });
 }
 let wsPath = "";
 async function renderArtsNative(){
@@ -1301,10 +1331,11 @@ function renderArts(){
     box.appendChild(d);
   });
 }
-function addArt(){
-  const n=prompt("产物名（如 out.ipa）"); if(!n) return;
-  const p=prompt("路径 / 说明")||"";
-  arts.unshift({n:n,p:p}); LS.set("px_arts",arts); renderArts();
+async function addArt(){
+  const n = await askText("记录产物", "文件名，例如 out.ipa");
+  if (!n) return;
+  const p = await askText("路径 / 说明", "可留空") || "";
+  arts.unshift({n:n, p:p}); LS.set("px_arts", arts); renderArts(); toast("已记录");
 }
 function openLastOrNew(){ if(!curId) newConvo(); }
 
