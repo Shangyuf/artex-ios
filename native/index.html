@@ -143,11 +143,11 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 #p-chat.on{display:flex}
 #p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
 
-.composer #sendBtn{width:44px;flex:none;border-radius:22px;padding:0;font-size:1.05rem}
+.composer #sendBtn{width:38px;height:38px;flex:none;border-radius:19px;padding:0;font-size:1.05rem}
 .composer.busy #sendBtn{background:#2a1013;border-color:#5a1c22;color:#ff8c97}
 .composer{display:flex;gap:8px;padding:6px 0 4px;border-top:1px solid var(--line);background:#05080a}
-.composer textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
-.composer button{width:46px;flex:none;border-radius:22px;padding:0}
+.composer textarea{flex:1;max-height:96px;min-height:38px;resize:none;border-radius:19px;padding:9px 14px;line-height:1.35}
+.composer #plusBtn{width:38px;height:38px;flex:none;border-radius:19px;padding:0;font-size:1.05rem}
 .convo{display:flex;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);background:var(--card);
   border-radius:12px;margin-bottom:9px}
 .convo .ct{flex:1;min-width:0}
@@ -1041,6 +1041,7 @@ function renderMsgs(){
     const d = document.createElement('div');
     d.className = 'msg ' + (m.role === 'user' ? 'u' : 'a');
     const txt = m.content || '';
+    if (txt.indexOf('【前面进展摘要】') === 0) { d.style.opacity = '0.8'; }
     const mv = txt.match(/【视频】([^\n]+)（([^）]*)）🎞([A-Za-z0-9]+)/);
     const miId = txt.match(/【图片】([^\n]+)🖼([A-Za-z0-9]+)/);
     const mi = mv ? null : txt.match(/【图片】([^\n]+)\n(data:image\/[^\s]+)/);
@@ -1367,6 +1368,36 @@ function showQueued(text){
   box.lastChild.scrollIntoView({block:"end"});
 }
 
+/* 上下文占用与自动摘要 */
+const CTX_SUM_AT = 0.8;
+function ctxUsage(c){
+  const last = c.msgs.slice(-CTX_MSG_MAX);
+  const chars = last.reduce(function(a,m){ return a + Math.min((m.content||"").length, 8000); }, 0);
+  return chars / CTX_CHAR_MAX;
+}
+async function summarizeOld(){
+  const c = curConvo(); if (!c) return false;
+  const p = profs[curProf]; if (!p) return false;
+  const keep = 6;
+  const old = c.msgs.slice(0, Math.max(0, c.msgs.length - keep));
+  if (old.length < 4) return false;
+  const body = old.map(function(m){ return (m.role === "user" ? "用户：" : "回复：") + (m.content || "").slice(0, 1200); }).join("\n");
+  const req = { model: p.model, stream: false, messages: [
+    { role: "system", content: "把下面的进展压缩成要点，保留：结论、偏移、命令、待办、未解决的问题。不要客套，只输出要点列表。" },
+    { role: "user", content: body }
+  ] };
+  const url = p.url.replace(/\/$/, "") + "/chat/completions";
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + p.key }, body: JSON.stringify(req) });
+  if (!r.ok) return false;
+  const j = await r.json();
+  const txt = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!txt) return false;
+  c.msgs = [{ role: "assistant", content: "【前面进展摘要】\n" + txt }].concat(c.msgs.slice(-keep));
+  c.summarized = Date.now();
+  saveConvos(); renderMsgs(); renderConvos();
+  toast("上下文已压缩为摘要");
+  return true;
+}
 async function sendMsg(){
   const c = curConvo(); if (!c) return;
   const ta = document.getElementById('chatIn');
@@ -1389,6 +1420,7 @@ async function sendMsg(){
   if (c.msgs.length === 1) c.title = text.slice(0,16);
   c.at = Date.now(); saveConvos(); renderMsgs(); renderConvos();
 
+  if (ctxUsage(c) >= CTX_SUM_AT) { try { await summarizeOld(); } catch(e) {} }
   const prevUser = (c.msgs.slice(0, -1).filter(function(m){return m.role==='user';}).pop() || {}).content || '';
   const shifted = topicShift(prevUser, text);
   const history = c.msgs.slice(0, -1);
