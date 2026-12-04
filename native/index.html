@@ -140,11 +140,9 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 .inputbar button{width:46px;flex:none;border-radius:22px;padding:0}
 .chatmeta{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 
-#p-chat{display:none;flex-direction:column;height:100%;padding-bottom:0}
+#p-chat{display:none;flex-direction:column;height:100%;padding:10px 12px 0}
 #p-chat.on{display:flex}
 #p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
-.composerHint{display:block;font-size:0.72rem;color:#7f9aa6;padding:2px 4px}
-.composer.busy .composerHint{display:block}
 
 .composer #sendBtn{width:44px;flex:none;border-radius:22px;padding:0;font-size:1.05rem}
 .composer.busy #sendBtn{background:#2a1013;border-color:#5a1c22;color:#ff8c97}
@@ -179,7 +177,7 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 /* ===== 自适应 ===== */
 html{font-size:clamp(12.5px,4.1vw,17px)}
 body{overscroll-behavior:none}
-.pages{padding:clamp(10px,3vw,20px) clamp(10px,3.4vw,26px) calc(78px + env(safe-area-inset-bottom))}
+.pages{padding:12px 12px calc(66px + env(safe-area-inset-bottom))}
 .grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,44vw),1fr))}
 .card{padding:clamp(10px,2.6vw,16px)}
 .tabs button{font-size:0.72rem;padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
@@ -296,7 +294,6 @@ body{overscroll-behavior:none}
       </div>
       <div class="chatwrap" id="msgList"></div>
       <div class="composer" id="composer">
-        <div class="composerHint">生成中也可直接发（自动排队）</div>
         <button class="btn ghost" id="plusBtn" style="width:40px;flex:none;border-radius:20px;padding:0">＋</button>
         <input type="file" id="fileImg" accept="image/*" style="display:none">
         <input type="file" id="fileAny" style="display:none">
@@ -1258,7 +1255,7 @@ let busy = false;
 let curCtrl = null;
 let stopped = false;
 function onSendTap(){
-  if (busy) { stopSend(); return; }
+  if (busy) { toast('正在生成，稍等'); return; }
   sendMsg();
 }
 function stopSend(){
@@ -1269,8 +1266,8 @@ function stopSend(){
 function updateSendBtn(){
   const b = document.getElementById("sendBtn");
   if (!b) return;
-  b.textContent = busy ? "■" : "↑";
-  b.title = busy ? "停止" : "发送";
+  b.textContent = "↑";
+  b.title = "发送";
 }
 function updateHint(){
   const el = document.querySelector(".composerHint");
@@ -1301,7 +1298,7 @@ async function sendMsg(){
   const c = curConvo(); if (!c) return;
   const ta = document.getElementById('chatIn');
   const text = (ta.value||'').trim(); if (!text) return;
-  if (busy) { queue.push(text); updateHint(); ta.value=''; ta.style.height='auto'; showQueued(text); toast('已排队，当前这轮结束后自动发'); return; }
+  if (busy) { toast('正在生成，稍等'); return; }
   const p = profs[curProf];
   if (!p) { toast('先去「接入」配模型'); setTimeout(()=>go('api', tabBtn('api')),700); return; }
   ta.value = ''; ta.style.height = 'auto';
