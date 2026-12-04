@@ -3,7 +3,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <UserNotifications/UserNotifications.h>
 
-@interface Bridge : NSObject <WKScriptMessageHandler>
+@interface Bridge : NSObject <WKScriptMessageHandler, WKURLSchemeHandler>
 @property (nonatomic, weak) WKWebView *web;
 @property (nonatomic, strong) AVAudioPlayer *player;
 @property (nonatomic, assign) UIBackgroundTaskIdentifier bgTask;
@@ -13,6 +13,71 @@
 static Bridge *gBridge = nil;
 
 @implementation Bridge
+
+/* ===== posgex:// scheme ===== */
+- (void)webView:(WKWebView *)webView startURLRequest:(NSURLRequest *)request withTask:(id)task {}
+
+- (NSString *)handleScheme:(NSURL *)url body:(NSString *)body {
+  NSString *path = url.path ?: @"";
+  if ([path isEqualToString:@"/info"]) {
+    return [NSString stringWithFormat:@"{\"docs\":\"%@\",\"ios\":\"%@\"}", [self docsPath], [[UIDevice currentDevice] systemVersion]];
+  }
+  if ([path isEqualToString:@"/fs/list"]) {
+    NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"items":[self listFiles]} options:0 error:nil];
+    return [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];
+  }
+  if ([path isEqualToString:@"/fs/read"]) {
+    NSString *name = [self query:url key:@"name"];
+    NSString *t = [self readName:name] ?: @"";
+    NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"text":t} options:0 error:nil];
+    return [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];
+  }
+  if ([path isEqualToString:@"/fs/write"]) {
+    NSString *name = [self query:url key:@"name"] ?: @"a.txt";
+    BOOL ok = [self writeName:name text:body ?: @""];
+    return ok ? @"{\"ok\":true}" : @"{\"ok\":false}";
+  }
+  return @"{\"error\":\"unknown\"}";
+}
+
+- (NSString *)query:(NSURL *)url key:(NSString *)key {
+  for (NSString *pair in [url.query componentsSeparatedByString:@"&"]) {
+    NSArray *kv = [pair componentsSeparatedByString:@"="];
+    if (kv.count == 2 && [kv[0] isEqualToString:key]) {
+      return [kv[1] stringByRemovingPercentEncoding];
+    }
+  }
+  return nil;
+}
+
+/* WKURLSchemeHandler 正式签名 */
+- (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
+  NSURL *url = task.request.URL;
+  NSString *body = [[NSString alloc] initWithData:task.request.HTTPBody encoding:NSUTF8StringEncoding];
+  NSString *json = [self handleScheme:url body:body];
+  NSData *data = [json dataUsingEncoding:NSUTF8StringEncoding];
+  NSHTTPURLResponse *resp = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:200
+      HTTPVersion:@"HTTP/1.1"
+      headerFields:@{@"Content-Type":@"application/json", @"Access-Control-Allow-Origin":@"*"}];
+  @try {
+    [task didReceiveResponse:resp];
+    [task didReceiveData:data];
+    [task didFinish];
+  } @catch (NSException *e) {}
+}
+
+- (void)webView:(WKWebView *)webView stopURLSchemeTask:(id<WKURLSchemeTask>)task {}
+
+/* 落盘日志，便于复查 */
+- (void)blog:(NSString *)s {
+  NSString *p = [[self docsPath] stringByAppendingPathComponent:@"bridge.log"];
+  NSString *line = [NSString stringWithFormat:@"%@ %@\n", [NSDate date], s];
+  NSFileHandle *h = [NSFileHandle fileHandleForWritingAtPath:p];
+  if (!h) { [[NSFileManager defaultManager] createFileAtPath:p contents:nil attributes:nil];
+    h = [NSFileHandle fileHandleForWritingAtPath:p]; }
+  [h seekToEndOfFile]; [h writeData:[line dataUsingEncoding:NSUTF8StringEncoding]]; [h closeFile];
+}
+
 
 - (void)boot {
     gBridge = self;
@@ -74,6 +139,7 @@ static Bridge *gBridge = nil;
     if (![body isKindOfClass:[NSDictionary class]]) return;
     NSString *action = body[@"action"];
     NSString *ident = body[@"id"] ?: @"";
+    [self blog:[NSString stringWithFormat:@"msg %@", action ?: @"-"]];
 
     if ([action isEqualToString:@"fetch"]) { [self doFetch:body ident:ident]; return; }
     if ([action isEqualToString:@"files.list"]) { [self reply:ident ok:YES payload:@{@"items":[self listFiles]}]; return; }
@@ -199,6 +265,7 @@ static Bridge *gBridge = nil;
     cfg.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
 
     self.bridge = [Bridge new];
+    [cfg setURLSchemeHandler:self.bridge forURLScheme:@"posgex"];
     [cfg.userContentController addScriptMessageHandler:self.bridge name:@"native"];
 
     self.web = [[WKWebView alloc] initWithFrame:self.window.bounds configuration:cfg];

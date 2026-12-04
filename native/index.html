@@ -1385,7 +1385,8 @@ function nlogShow(){
 async function wsCheck(){
   const line=document.getElementById("wsLine");
   if (!(window.N && window.N.available)) { if(line) line.textContent="工作区：不可用（网页版 / 桥未加载）"; return; }
-  const info = await N.call("info", {});
+  const si = await window.SCHEME.get("/info");
+  const info = (si && si.docs) ? si : await N.call("info", {});
   wsPath = (info && info.docs) ? (info.docs + "/posgex") : "";
   const r = await N.files.list();
   const n = (r && r.items) ? r.items.length : 0;
@@ -1732,8 +1733,10 @@ function disRange(u8, base, count){
 /* --- 文件桥（ipa 才有） --- */
 const fs = {
   _has(){ return !!(window.N && window.N.available); },
-  async list(){ if(!this._has()) return []; const r = await N.files.list(); return r.items || []; },
+  async list(){ const s = await window.SCHEME.get("/fs/list"); if (s && s.items) return s.items; if(!this._has()) return []; const r = await N.files.list(); return r.items || []; },
   async readB64(name){
+    const s = await window.SCHEME.get("/fs/read?name=" + encodeURIComponent(name));
+    if (s && typeof s.text === "string") { const bin = atob(s.text); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
     if(!this._has()) return null;
     const r = await N.files.read(name);
     if (!r || !r.text) return null;
@@ -1762,7 +1765,9 @@ async function termRun(){
 }
 async function termProbe(){
   termWrite("-- 桥自检 --");
-  const info = await N.call("info", {});
+  const si = await window.SCHEME.get("/info");
+  termWrite("scheme: " + JSON.stringify(si));
+  const info = (si && si.docs) ? si : await N.call("info", {});
   termWrite("info: " + JSON.stringify(info).slice(0, 200));
   const ls = await N.call("files.list", {});
   termWrite("list: " + JSON.stringify(ls).slice(0, 300));
@@ -1779,10 +1784,22 @@ function termHelp(){
   ].join("\n"));
 }
 
+/* posgex:// 通道：不依赖 messageHandler 时序 */
+window.SCHEME = {
+  async get(path, body){
+    try {
+      const opt = body ? { method: "POST", body: body } : undefined;
+      const r = await fetch("posgex://" + path, opt);
+      if (!r.ok) return null;
+      return await r.json();
+    } catch(e) { return null; }
+  }
+};
 function bridgeDot(){
   const d = document.getElementById("bridgeDot");
   if (!d) return;
   const ok = !!(window.N && window.N.available);
+  if (ok) { d.textContent = "桥 通"; d.style.color = "var(--acc)"; return; }
   d.textContent = ok ? "桥 通" : "桥 断";
   d.style.color = ok ? "var(--acc)" : "var(--bad)";
   d.style.borderColor = ok ? "#0e3b2c" : "#3a1216";
