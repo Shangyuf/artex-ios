@@ -1,6 +1,7 @@
 SDK: /home/runner/work/artex-ios/artex-ios/sdk/sdks-master/iPhoneOS16.5.sdk
 == 编译 ==
 == 链接 ==
-ld64.lld: error: undefined symbol: OBJC_CLASS_$_PHPhotoLibrary
->>> referenced by build/main.o:(symbol OBJC_CLASSLIST_REFERENCES_$_.247+0x0)
-clang: error: linker command failed with exit code 1 (use -v to see invocation)
+== 打包 app ==
+== 生成 ipa ==
+-rw-r--r-- 1 runner runner 165220 Dec  4 07:58 out.ipa
+OK
