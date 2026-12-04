@@ -1,0 +1,44 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Posgex.xcodeproj \
+            -scheme Posgex \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Posgex.xcarchive \
+            -derivedDataPath build/dd \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            archive | tail -40
+
+      - name: Package ipa
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Posgex.xcarchive/Products/Applications/Posgex.app dist/Payload/
+          /usr/libexec/PlistBuddy -c "Add :CFBundleIconFiles array" dist/Payload/Posgex.app/Info.plist 2>/dev/null || true
+          cd dist && zip -qry out.ipa Payload
+          ls -la out.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: dist/out.ipa
