@@ -302,6 +302,7 @@ static Bridge *gBridge = nil;
     self.web.opaque = NO;
     self.web.backgroundColor = [UIColor blackColor];
     self.web.scrollView.bounces = NO;
+    self.web.scrollView.alwaysBounceVertical = NO;
     self.web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     self.web.scrollView.contentInset = UIEdgeInsetsZero;
     self.web.scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
@@ -313,15 +314,21 @@ static Bridge *gBridge = nil;
     [self.web loadFileURL:url allowingReadAccessToURL:[url URLByDeletingLastPathComponent]];
 
     UIViewController *vc = [UIViewController new];
-    vc.view = self.web;
-    vc.view.frame = self.window.bounds;
+    vc.view.backgroundColor = [UIColor blackColor];
     vc.edgesForExtendedLayout = UIRectEdgeAll;
     vc.extendedLayoutIncludesOpaqueBars = YES;
+    [vc.view addSubview:self.web];
+    self.web.translatesAutoresizingMaskIntoConstraints = NO;
+    UILayoutGuide *kb = vc.view.keyboardLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [self.web.leadingAnchor constraintEqualToAnchor:vc.view.leadingAnchor],
+        [self.web.trailingAnchor constraintEqualToAnchor:vc.view.trailingAnchor],
+        [self.web.topAnchor constraintEqualToAnchor:vc.view.topAnchor],
+        [self.web.bottomAnchor constraintEqualToAnchor:kb.topAnchor],
+    ]];
     self.window.rootViewController = vc;
     [self.window makeKeyAndVisible];
 
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWillChange:) name:UIKeyboardWillChangeFrameNotification object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWillHide:) name:UIKeyboardWillHideNotification object:nil];
     [self.bridge ensureWorkspace];
     [[NSString stringWithFormat:@"POSGEX 工作区就绪 %@", [NSDate date]] writeToFile:[[self.bridge docsPath] stringByAppendingPathComponent:@"posgex/hello.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     [self.bridge boot];

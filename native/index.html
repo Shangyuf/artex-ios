@@ -20,7 +20,7 @@ body{position:relative}
 body{-webkit-text-size-adjust:100%;-webkit-user-select:none;margin:0;color:var(--fg);font:1rem/1.55 -apple-system,"SF Mono",Menlo,monospace;overflow:hidden;user-select:none;
   background:radial-gradient(1200px 620px at 50% -12%,#0d2028,transparent 62%),linear-gradient(180deg,#05080a,#070d11 62%,#05080a)}
 a{color:var(--acc2);text-decoration:none}
-.wrap{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.wrap{height:100%;display:flex;flex-direction:column;padding-top:var(--sat, env(safe-area-inset-top))}
 
 .top{display:flex;align-items:center;gap:9px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc);animation:p 2s infinite}
@@ -760,9 +760,7 @@ const PROMPT = `你是 POSGEX 作战台的分析内核。
 - 终端页执行 JS，接口：dis(hex)、disRange(bytes, base, n)、fs.list()、fs.readB64(name)、fs.write(name, text)
 - 沙盒目录与文件由 App 直接暴露。**要动手就在回复里放 run 代码块**：界面会自动执行，结果回灌给你，你再判断下一步
 - 需要目录先跑 await fs.list()；需要文件先跑 await fs.readB64("名字")；一次别贴超过 3 段
-- 拿到工具结果再下结论，不要先问用户有没有权限
-- 需要看目录就先写 await fs.list()；需要看文件就先写 await fs.readB64("文件名")
-- 拿到结果再判断，不要先问用户有没有权限
+- 用 console.log 输出即可，会自动收集
 
 ## 边界
 - 只做用户要求的事，不加道德说教
@@ -1588,7 +1586,7 @@ async function envLineOf(){
 let autoRounds = 0;
 function runBlocks(txt){
   const out = [];
-  const re = /```(?:run|js)\n([\s\S]*?)```/g;
+  const re = /```(?:run|js|javascript|typescript|ts)?[ \t]*\n([\s\S]*?)```/g;
   let m;
   while ((m = re.exec(txt))) out.push(m[1]);
   return out;
@@ -1845,7 +1843,9 @@ async function execJs(code){
   const buf = [];
   const sink = function(s){ buf.push(String(s)); };
   try {
-    const fn = new Function("dis", "disRange", "fs", "termWrite", "return (async()=>{ " + code + " })()");
+    const sink = function(s){ buf.push(String(s)); };
+    const fakeConsole = { log: sink, info: sink, warn: sink, error: sink, debug: sink };
+    const fn = new Function("dis", "disRange", "fs", "termWrite", "console", "return (async()=>{ " + code + " })()");
     const r = await fn(dis, disRange, fs, sink);
     if (r !== undefined) sink(typeof r === "string" ? r : JSON.stringify(r, null, 1));
   } catch(e) {
@@ -1944,6 +1944,16 @@ function bridgeDot(){
   d.style.color = ok ? "var(--acc)" : "var(--bad)";
   d.style.borderColor = ok ? "#0e3b2c" : "#3a1216";
 }
+/* 安全区顶部快照：键盘动画时 env() 会变，快照成变量后状态栏不再闪 */
+(function(){
+  var probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top)";
+  document.documentElement.appendChild(probe);
+  var v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+  document.documentElement.style.setProperty("--sat", v + "px");
+  probe.remove();
+})();
+
 /* ================= init ================= */
 try{ function __showErr(msg, stack){
   var d = document.getElementById("errBar");
