@@ -211,7 +211,8 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
   function call(action, payload){
     return new Promise(function(res){
       var id = "n" + (++seq);
-      waiting[id] = res;
+      var to = setTimeout(function(){ if (waiting[id]) { delete waiting[id]; res({ ok:false, error:"未收到回执: " + action }); } }, 2500);
+      waiting[id] = function(o){ clearTimeout(to); res(o); };
       var msg = payload || {}; msg.action = action; msg.id = id;
       MH.postMessage(msg);
     });
