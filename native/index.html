@@ -734,7 +734,7 @@ function render(){
   document.getElementById('miniProf').textContent=profs.length;
   document.getElementById('ammoCount').textContent=AMMO.length+' 条';
   document.getElementById('skCount').textContent=SKILLS.length+' 组';
-  document.getElementById('actCount').textContent='（'+acts.length+'）';
+  document.getElementById('actCount').textContent=convos.length;
   document.getElementById('resCount').textContent=ress.length+' 条';
   const p=profs[curProf];
   document.getElementById('modelChip').textContent=p?p.model:'未接入模型';
@@ -944,7 +944,7 @@ function toast(msg){
 let convos = LS.get('px_convos', []);
 let curId = LS.get('px_cur_convo', null);
 function curConvo(){ return convos.find(c => c.id === curId) || null }
-function saveConvos(){ LS.set('px_convos', convos); LS.set('px_cur_convo', curId) }
+function saveConvos(){ LS.set('px_convos', convos); LS.set('px_cur_convo', curId); try{ render(); }catch(e){} }
 
 function renderConvos(){
   const box = document.getElementById('convoList');
