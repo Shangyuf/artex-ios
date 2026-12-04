@@ -3,5 +3,5 @@ SDK: /home/runner/work/artex-ios/artex-ios/sdk/sdks-master/iPhoneOS16.5.sdk
 == 链接 ==
 == 打包 app ==
 == 生成 ipa ==
--rw-r--r-- 1 runner runner 156954 Dec  4 03:13 out.ipa
+-rw-r--r-- 1 runner runner 157515 Dec  4 03:21 out.ipa
 OK
