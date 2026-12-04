@@ -388,6 +388,11 @@ window.addEventListener("unhandledrejection", function(e){
         <button class="btn sm ghost" onclick="nlogShow()">桥日志</button>
         <button class="btn sm ghost" onclick="wsCopy()">复制路径</button>
       </div>
+      <div class="row" style="margin:8px 0">
+        <button class="btn sm" onclick="importToWs()">从文件 App 导入</button>
+        <span id="importHint" style="color:var(--dim2);font-size:11px;align-self:center"></span>
+      </div>
+      <input type="file" id="importFile" style="display:none">
       <div id="artList"></div>
       <pre id="nlogBox" style="max-height:24vh;margin-top:10px;font-size:10px;color:#7f9aa6"></pre>
     </section>
@@ -1413,6 +1418,33 @@ async function renderArtsNative(){
     box.appendChild(d);
   });
 }
+function importToWs(){
+  const el = document.getElementById("importFile");
+  if (!el) return;
+  el.value = "";
+  el.click();
+}
+async function onImport(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const hint = document.getElementById("importHint");
+  if (hint) hint.textContent = "导入中…";
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < u8.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
+  }
+  const b64 = btoa(bin);
+  const r = await window.SCHEME.get("/fs/writeb64?name=" + encodeURIComponent(file.name), b64);
+  if (hint) hint.textContent = (r && r.ok) ? ("已导入 " + file.name) : "导入失败";
+  toast((r && r.ok) ? ("已导入 " + file.name) : "导入失败（桥不通）");
+  renderArtsNative();
+}
+setTimeout(function(){
+  const el = document.getElementById("importFile");
+  if (el) el.onchange = onImport;
+}, 800);
 function nlogShow(){
   const b = document.getElementById("nlogBox");
   if (b) b.textContent = (window.__nlog || ["（无日志）"]).join("\n");

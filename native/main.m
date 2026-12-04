@@ -33,6 +33,13 @@ static Bridge *gBridge = nil;
     NSData *d = [NSJSONSerialization dataWithJSONObject:@{@"text":t} options:0 error:nil];
     return [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding];
   }
+  if ([path isEqualToString:@"/fs/writeb64"]) {
+    NSString *name = [self query:url key:@"name"] ?: @"bin";
+    NSData *d = [[NSData alloc] initWithBase64EncodedString:(body ?: @"") options:NSDataBase64DecodingIgnoreUnknownCharacters];
+    NSString *p = [[self dirPath] stringByAppendingPathComponent:[self safeName:name]];
+    BOOL ok = d ? [d writeToFile:p atomically:YES] : NO;
+    return ok ? @"{\"ok\":true}" : @"{\"ok\":false}";
+  }
   if ([path isEqualToString:@"/fs/write"]) {
     NSString *name = [self query:url key:@"name"] ?: @"a.txt";
     BOOL ok = [self writeName:name text:body ?: @""];
@@ -324,19 +331,22 @@ static Bridge *gBridge = nil;
 - (void)keyboardWillChange:(NSNotification *)n {
     CGRect end = [n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
     double dur = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
+    NSInteger curve = [n.userInfo[UIKeyboardAnimationCurveUserInfoKey] integerValue];
     CGFloat kb = MAX(0, self.window.bounds.size.height - end.origin.y);
-    [UIView animateWithDuration:dur animations:^{
-        CGRect f = self.window.bounds;
-        f.size.height = MAX(0, self.window.bounds.size.height - kb);
+    CGRect f = self.window.bounds;
+    f.size.height = MAX(0, self.window.bounds.size.height - kb);
+    self.web.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    [UIView animateWithDuration:dur delay:0 options:(curve << 16) | UIViewAnimationOptionBeginFromCurrentState animations:^{
         self.web.frame = f;
-    }];
+    } completion:nil];
 }
 
 - (void)keyboardWillHide:(NSNotification *)n {
     double dur = [n.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
-    [UIView animateWithDuration:dur animations:^{
+    NSInteger curve = [n.userInfo[UIKeyboardAnimationCurveUserInfoKey] integerValue];
+    [UIView animateWithDuration:dur delay:0 options:(curve << 16) | UIViewAnimationOptionBeginFromCurrentState animations:^{
         self.web.frame = self.window.bounds;
-    }];
+    } completion:nil];
 }
 
 @end
