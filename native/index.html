@@ -205,7 +205,10 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
   window.N = { available: !!MH };
   if (!MH) return;
   var seq = 0, waiting = {};
+  window.__nlog = [];
+  function nlog(s){ try { window.__nlog.push(new Date().toISOString().slice(11,19) + " " + s); if (window.__nlog.length > 40) window.__nlog.shift(); } catch(e){} }
   window.__native = function(o){
+    try { nlog("recv " + (o && o.id) + " ok=" + (o && o.ok)); } catch(e){}
     var cb = waiting[o.id]; if (!cb) return; delete waiting[o.id]; cb(o);
   };
   function call(action, payload){
@@ -214,7 +217,8 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
       var to = setTimeout(function(){ if (waiting[id]) { delete waiting[id]; res({ ok:false, error:"未收到回执: " + action }); } }, 2500);
       waiting[id] = function(o){ clearTimeout(to); res(o); };
       var msg = payload || {}; msg.action = action; msg.id = id;
-      MH.postMessage(msg);
+      nlog("send " + action + " " + id);
+      try { MH.postMessage(msg); } catch(e) { nlog("post ERR " + e.message); if (waiting[id]) { delete waiting[id]; res({ ok:false, error:"post: " + e.message }); } }
     });
   }
   window.N.call = call;
@@ -352,9 +356,11 @@ textarea,input,pre{-webkit-user-select:text;user-select:text}
       <div class="sub" id="wsLine">工作区：未连接（网页版无沙盒）</div>
       <div class="row" style="margin-bottom:8px">
         <button class="btn sm ghost" onclick="wsCheck()">自检</button>
+        <button class="btn sm ghost" onclick="nlogShow()">桥日志</button>
         <button class="btn sm ghost" onclick="wsCopy()">复制路径</button>
       </div>
       <div id="artList"></div>
+      <pre id="nlogBox" style="max-height:24vh;margin-top:10px;font-size:10px;color:#7f9aa6"></pre>
     </section>
     <!-- 终端 -->
     <section class="page" id="p-term">
@@ -1342,6 +1348,10 @@ async function renderArtsNative(){
     box.appendChild(d);
   });
 }
+function nlogShow(){
+  const b = document.getElementById("nlogBox");
+  if (b) b.textContent = (window.__nlog || ["（无日志）"]).join("\n");
+}
 async function wsCheck(){
   const line=document.getElementById("wsLine");
   if (!(window.N && window.N.available)) { if(line) line.textContent="工作区：不可用（网页版 / 桥未加载）"; return; }
@@ -1349,6 +1359,7 @@ async function wsCheck(){
   wsPath = (info && info.docs) ? (info.docs + "/posgex") : "";
   const r = await N.files.list();
   const n = (r && r.items) ? r.items.length : 0;
+  nlogShow();
   if (line) line.textContent = "工作区：" + wsPath + " · " + n + " 个文件";
   renderArtsNative();
 }
@@ -1714,7 +1725,8 @@ async function termRun(){
     const r = await fn(dis, disRange, fs, termWrite);
     if (r !== undefined) termWrite(typeof r === "string" ? r : JSON.stringify(r, null, 1));
   } catch(e) {
-    termWrite("错误: " + e.message);
+    termWrite("错误: " + (e && e.message ? e.message : e));
+    if (window.__nlog) termWrite(window.__nlog.slice(-4).join("\n"));
   }
 }
 async function termProbe(){
