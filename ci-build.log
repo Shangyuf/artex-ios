@@ -1,7 +1,9 @@
 SDK: /home/runner/work/artex-ios/artex-ios/sdk/sdks-master/iPhoneOS16.5.sdk
 == 编译 ==
-== 链接 ==
-== 打包 app ==
-== 生成 ipa ==
--rw-r--r-- 1 runner runner 165788 Dec  4 08:15 out.ipa
-OK
+native/main.m:326:1: error: missing context for method declaration
+  326 | - (void)keyboardWillChange:(NSNotification *)n {
+      | ^
+native/main.m:337:1: error: missing context for method declaration
+  337 | - (void)keyboardWillHide:(NSNotification *)n {
+      | ^
+2 errors generated.
