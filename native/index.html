@@ -145,6 +145,9 @@ pre{white-space:pre-wrap;background:#060d11;border:1px solid var(--line);border-
 #p-chat .chatwrap{flex:1;overflow-y:auto;padding-bottom:8px}
 .composerHint{display:none;font-size:10.5px;color:#7f9aa6;padding:2px 4px}
 .composer.busy .composerHint{display:block}
+.composer #stopBtn{display:none;background:#2a1013;border-color:#5a1c22;color:#ff8c97}
+.composer.busy #stopBtn{display:inline-flex}
+.composer.busy #sendBtn{display:none}
 .composer{display:flex;gap:8px;padding:6px 0 4px;border-top:1px solid var(--line);background:#05080a}
 .composer textarea{flex:1;max-height:92px;resize:none;border-radius:18px;padding:9px 12px}
 .composer button{width:46px;flex:none;border-radius:22px;padding:0}
@@ -299,7 +302,8 @@ body{overscroll-behavior:none}
         <input type="file" id="fileAny" style="display:none">
         <input type="file" id="fileVid" accept="video/*" style="display:none">
         <textarea id="chatIn" rows="1" placeholder="说话，或发图片 / 文件…"></textarea>
-        <button class="btn" onclick="sendMsg()">↑</button>
+        <button class="btn" id="stopBtn" onclick="stopSend()">■</button>
+        <button class="btn" id="sendBtn" onclick="sendMsg()">↑</button>
       </div>
     </section>
 
@@ -1100,6 +1104,7 @@ async function apiFetch(url, opts, onRetry){
   var lastErr = null;
   opts = opts || {};
   var ctrl = new AbortController();
+  curCtrl = ctrl;
   var killer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 90000);
   opts.signal = ctrl.signal;
   for (var attempt = 0; attempt < 2; attempt++) {
@@ -1112,7 +1117,7 @@ async function apiFetch(url, opts, onRetry){
       if ((r.status === 429 || r.status >= 500) && attempt === 0) { lastErr = err; if(onRetry) onRetry(attempt); await new Promise(function(s){setTimeout(s,1500)}); continue; }
       throw err;
     } catch (e) {
-      if (/abort/i.test(e.name || e.message || '')) { clearTimeout(killer); throw new Error('请求超时（90 秒），服务端没回'); }
+      if (/abort/i.test(e.name || e.message || '')) { clearTimeout(killer); throw new Error(stopped ? '已手动停止' : '请求超时（90 秒），服务端没回'); }
       if (attempt === 0 && /Failed to fetch|NetworkError|network/i.test(e.message||'')) { lastErr = e; if(onRetry) onRetry(attempt); await new Promise(function(s){setTimeout(s,1500)}); continue; }
       throw e;
     }
@@ -1251,8 +1256,15 @@ function toMultimodal(msgs, keep){
 function hostOf(u){ try { return new URL(u).host; } catch(e) { return "接口"; } }
 
 let busy = false;
+let curCtrl = null;
+let stopped = false;
+function stopSend(){
+  stopped = true;
+  try { if (curCtrl) curCtrl.abort(); } catch(e) {}
+  toast("已停止");
+}
 function flushQueue(){
-  if (busy || !queue.length) return;
+  if (busy || stopped || !queue.length) return;
   const next = queue.shift();
   const ta = document.getElementById("chatIn");
   if (!ta) return;
@@ -1386,7 +1398,7 @@ async function sendMsg(){
     saveConvos(); renderMsgs(); renderConvos();
     busy = false; document.getElementById('composer')?.classList.remove('busy'); flushQueue();
   } catch(e) {
-    clearInterval(tick); step('失败', e.message.slice(0, 40));
+    clearInterval(tick); step(stopped ? '停止' : '失败', e.message.slice(0, 40));
     list_.style.display = 'flex';
     body_.textContent = '调用失败：' + e.message + '\n（多为 CORS 或 Key 无效，可换支持 CORS 的中转）';
     busy = false; document.getElementById('composer')?.classList.remove('busy'); flushQueue();
